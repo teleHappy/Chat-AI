@@ -2,6 +2,13 @@
 
 # GreatFrontEnd Projects Challenge
 
+## Run Chat AI
+
+Use Node 24 and run `npm ci`. For a local preview with deterministic replies and no provider
+credentials, run `CHAT_RESPONSE_MODE=fixture npm run dev`, then open http://localhost:3000.
+See the [Chat AI quickstart](specs/001-chat-ai-app/quickstart.md) for live OpenAI and Supabase setup,
+the browser test matrix, and the four completion checks.
+
 Welcome to the GreatFrontEnd Projects platform! Join our [Discord server](https://www.greatfrontend.com/community) and get support from our community ranging from new developers to senior engineers from big tech companies!
 
 This is a starter template for your challenge.

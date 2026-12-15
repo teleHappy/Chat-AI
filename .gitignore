@@ -136,3 +136,11 @@ dist
 
 # Prevent Figma files from being tracked by Git.
 *.fig
+
+# Chat AI local environment and test output
+.env.*
+!.env.example
+next-env.d.ts
+playwright-report/
+test-results/
+/build/

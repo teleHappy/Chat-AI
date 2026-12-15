@@ -1,8 +1,10 @@
 # Validation Quickstart — Chat AI Application
 
-These commands describe the validation entry points to add during implementation. Run them
-from the repository root once the application, migrations, and fixtures are available. Use
-disposable data and test accounts.
+Run these commands from the repository root. Use disposable data and test accounts.
+The fixture-mode preview and automated suite can run without live provider credentials.
+Database policy and mutation tests run the migration in embedded Postgres (PGlite), and
+browser account scenarios use mocked auth and history responses. A live account smoke
+test requires a configured Supabase instance and mail service.
 
 ## Prerequisites
 
@@ -26,12 +28,13 @@ disposable data and test accounts.
    run `npx playwright install chromium firefox webkit`. Start local Supabase with
    `supabase start`, then apply pending migrations to the local stack with `supabase migration up`.
    Use `supabase status` to locate local connection and mail viewer details.
-2. Copy the planned `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and
+2. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the local or isolated test project. Use
    `CHAT_RESPONSE_MODE=fixture` for deterministic testing. The fixture mode must be restricted
    to local/test deployments. For the live smoke check in development, set
-   `CHAT_RESPONSE_MODE=openai`, server-only `OPENAI_API_KEY` and `OPENAI_MODEL`. Do not place
-   privileged database or OpenAI keys in browser-exposed variables.
+   `CHAT_RESPONSE_MODE=openai`, server-only `OPENAI_API_KEY` and `OPENAI_MODEL`. Set
+   `CHAT_APP_ORIGIN` to the canonical HTTPS origin for production mutations. Keep privileged
+   database and OpenAI keys in server-only configuration.
 3. Run `npm run dev` and open `http://localhost:3000`. For the automated suite, stop that
    manual server, select fixture mode, and let the Playwright configuration launch its
    isolated test server. Use an isolated auth/database instance with test fixtures loaded.
@@ -44,7 +47,7 @@ npm test
 npm run build
 ```
 
-The proposed `typecheck` script runs `next typegen && tsc --noEmit`. The lint script runs ESLint
+The `typecheck` script runs `next typegen && tsc --noEmit`. The lint script runs ESLint
 directly and the test script runs the Vitest unit and integration suites and Playwright end-to-end
 suite. Record the revision and result of each check.
 [Next.js CLI](https://nextjs.org/docs/app/api-reference/cli/next#next-typegen-options) ·

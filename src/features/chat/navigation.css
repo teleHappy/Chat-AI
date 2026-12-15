@@ -1,0 +1,27 @@
+.desktop-sidebar { width: 240px; flex: 0 0 240px; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 22px 15px 16px; min-height: 0; }
+.desktop-sidebar > .brand { margin: 0 8px 28px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; font-size: 1rem; white-space: nowrap; }
+.brand-icon { width: 32px; height: 32px; display: grid; place-items: center; background: var(--brand); color: white; border-radius: 8px; }
+.sidebar-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.history-nav { overflow: auto; min-height: 0; flex: 1; padding: 4px; }
+.history-label { color: var(--muted); font-size: .75rem; font-weight: 600; padding: 12px 8px 6px; }
+.history-chip { display: flex; width: 100%; align-items: center; gap: 9px; text-align: left; color: var(--ink); background: transparent; padding: 8px; border: 0; border-radius: 5px; font-size: .875rem; min-height: 36px; }
+.history-chip svg { flex-shrink: 0; }
+.history-chip span, .account-menu summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-chip:hover, .history-chip.selected { background: #eef2ff; color: var(--brand-dark); }
+.sidebar-bottom { display: grid; gap: 12px; }
+.guest-card { border: 1px solid var(--line); border-radius: 8px; padding: 15px; display: grid; gap: 8px; font-size: .875rem; }
+.guest-card p { margin: 0 0 5px; color: var(--muted); }
+.account-menu { min-width: 0; padding: 8px 4px; }
+.account-menu summary { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 36px; font-size: .875rem; }
+.account-menu svg { flex: none; }
+.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu button { width: 100%; justify-content: flex-start; }
+.mobile-header { display: none; min-height: 64px; padding: 12px 16px; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.mobile-header .header-end { margin-left: auto; }
+.chat-dialog.navigation-drawer { margin: 0; height: 100dvh; max-height: none; width: min(320px, 90vw); max-width: none; border-radius: 0; padding: 16px; }
+.navigation-drawer[open] { display: flex; flex-direction: column; }
+@media (max-width: 1023px) {
+  .desktop-sidebar { display: none; }
+  .mobile-header { display: flex; }
+}
