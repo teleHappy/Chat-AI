@@ -25,8 +25,11 @@ state. After switching accounts or signing out, clear prior private state and st
 | `document` | Bounded JSON document with a declared schema version, root turn, turns, and reply versions. Validate when read and written. |
 | `generation` | Current attempt or null, kept separate from reusable content. Tracks its request ID, operation, target turn and status while active. The document retains the latest terminal attempt per turn for retry handling. |
 
-Use caller-scoped row-level policies with both existing-row and new-row ownership checks.
-The API treats stored fields as untrusted input. Composite ownership prevents a client-selected
+Use caller-scoped row-level security for reads and revoke direct table mutations from browser
+roles. Narrowly granted authenticated write functions check the caller against existing and new
+row ownership as applicable, enforce expected revision and active-attempt rules, and validate
+the document envelope. The app validates the full graph and treats stored fields as untrusted
+input. Composite ownership prevents a client-selected
 ID from granting access to another account. Account summaries read metadata without transferring
 the whole document. Draft chat stubs live in the browser. Persist a signed-in chat when its
 first prompt is accepted.
@@ -76,5 +79,5 @@ first prompt is accepted.
 | Initial request fails | Keep the submitted turn and expose its retryable state. Retry targets that turn instead of adding a duplicate prompt. |
 | Regeneration fails | Keep the previously selected version, vote and continuation. Retrying the failed operation keeps its target. |
 | Switch version | Select the requested sibling and follow its existing path. No content is copied or discarded. |
-| Sign in or confirm sign-up as a guest | Bind the transfer to the newly verified account. Keep the snapshot until success. Retry against that account only. |
+| Sign in or confirm sign-up as a guest | Settle or cancel in-flight guest requests before taking the snapshot, and discard late guest events. Bind the transfer to the newly verified account. Keep the snapshot until success. Retry against that account only. |
 | Import exists or commits | Acknowledge each chat ID, clear the transferred guest snapshot, and refresh private history. A replay leaves newer account edits intact. |

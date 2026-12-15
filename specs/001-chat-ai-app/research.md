@@ -29,7 +29,9 @@ with the supplied design and one chat shell.
 Complete sign-in, confirmation and guest migration in the same app document so guest history
 can remain in memory. Verify account identity in server routes and use the caller's scoped
 Supabase session for queries. The browser keeps the guest graph and pending authentication
-intent in memory and clears migrated data after successful acknowledgement.
+intent in memory and clears migrated data after successful acknowledgement. Before taking
+the transfer snapshot, settle or cancel in-flight guest requests. Ignore any guest result
+that arrives after the snapshot and bind each failed import retry to the verified account.
 
 **Rationale** — Auth and Postgres come from one service. Entering the code in the app avoids
 a navigation away from the guest state. Auth refresh and an in-app route transition preserve
@@ -51,15 +53,18 @@ session handling already provided by Supabase.
 **Decision** — Store one account-owned Postgres row per chat, with searchable ownership and
 modified-time columns plus a versioned JSON graph. Model a prompt as a turn with zero or more
 reply versions. Each reply version may reference its own next turn. Store the selected version
-per turn. Use row-level security for ownership, optimistic revisions for compare-and-set
-writes, and insert-only guest imports keyed by account and stable guest chat ID.
+per turn. Use row-level security for reads and narrowly granted authenticated database
+functions for writes. Enforce caller ownership, expected revision, active attempt and the
+document envelope at the database boundary, with insert-only guest imports keyed by account
+and stable guest chat ID. Grant no direct table mutations to browser roles.
 
 **Rationale** — The product reads and updates a conversation as a unit. One row can atomically
 preserve parallel continuations, votes, and selected versions with few queries. Guest and
 account paths can use the same validation and graph rules. Every write is restricted to
-the authenticated caller, and app routes perform runtime validation, return explicit conflicts,
+the authenticated caller, and app routes validate full documents, return explicit conflicts,
 and avoid using a service-role key. Generated database types describe the row envelope.
 [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security) ·
+[Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api) ·
 [Supabase TypeScript types](https://supabase.com/docs/guides/api/rest/generating-types)
 
 **Alternatives considered** — A linear transcript would lose continuations when users

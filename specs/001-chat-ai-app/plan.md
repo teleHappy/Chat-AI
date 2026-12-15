@@ -38,10 +38,34 @@ settings, and history. Personal OpenAI key management remains optional.
 | Critical behavior tests | Automate core journeys and failure recovery. | The quickstart maps tests to request timing, retries, branches, clipboard, guest exit, migration, and account isolation. |
 | Verifiable acceptance | Use the 18 requirements, Figma matrix, and SC-001 through SC-006. | The quickstart defines repeatable fixtures, browser matrix evidence, and manual checks for the criteria. |
 | Completion gates | Require type checking, lint, automated tests, and build. | Separate commands and a record of their results are specified for the revision under review. |
-| Human architecture approval | Record significant proposals before implementation. | D1–D5 document stack, boundaries, persistence, dependencies, and interface choices. Human approval is pending. Planning can complete. Implementation of those decisions requires a reviewer and approval date on record. D6 needs its own review if selected. |
+| Human architecture approval | Record significant proposals before implementation. | The project owner approved D1–D5 with the review changes on 2026-12-15. D6 needs its own review if selected. |
 
-No unresolved constitution violations were found in the proposed design. The approval gate remains
-open for implementation.
+Human architecture approval is recorded. T001 is complete.
+
+### Architecture Review
+
+**Approved scope** — D1–D5 with the database write boundary and guest handoff rules below.
+The initial release includes accounts and saved history. Personal OpenAI keys remain under D6.
+
+| Decision | Expected impact |
+| --- | --- |
+| D1 — One Next.js application on Node 24 | Replaces the static starter entry point with a typed browser and server app while carrying forward applicable assets and attribution. One project owns development commands, deployment and same-origin requests. |
+| D2 — Supabase Auth and in-memory guest state | Requires an email confirmation setup and isolated test accounts. Keeping signup and sign-in in the mounted chat shell lets users transfer guest history. A reload or completed exit ends the guest session. Before import, settle or cancel in-flight guest requests and snapshot the transferable graph. A late guest result cannot modify the imported graph or the new account's state. Keep a failed import snapshot bound to the verified account for retry. |
+| D3 — Versioned Postgres document per chat | Preserves reply continuations and supports conditional writes in one row. Keep row-level security for reads and explicitly revoke browser-role table mutations. Use narrow authenticated database functions for writes, with database-side caller ownership, revision, active-attempt, and document-envelope checks. Validate the full document in the app and treat stored content as untrusted. This keeps the deployment service-role key out of request paths. |
+| D4 — Server-side OpenAI streaming | Adds a single text provider and a deployment-owned key. Public guest access depends on verified shared request limits and provider usage controls. Fixture-based development can start without a live key. |
+| D5 — Safe Markdown, exact code copy, accessible controls | Uses a limited renderer and highlighter alongside native controls. Requires branded browser, keyboard, screen reader and Figma review alongside automated checks. |
+
+The D3 change closes a gap in the original proposal. Ownership policies govern which rows a
+role can update, while grants determine which operations it can perform. Keeping direct table
+writes available to signed-in browsers would leave application-only revision checks outside some
+write paths. Use narrowly granted functions with an explicit ownership check and a fixed search
+path wherever elevated execution is required. An integration test should cover both rejection
+of direct writes and successful caller-scoped writes through the approved contract.
+[Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api) ·
+[Supabase database function security](https://supabase.com/docs/guides/database/functions#secure-a-database-function)
+
+**Approval record** — Approved by the project owner on 2026-12-15 in this conversation.
+The recorded decision was “Approve D1–D5 with the review changes.”
 
 ## Project Structure
 
@@ -79,7 +103,7 @@ tests/
 ```
 
 **Structure decision** — One app with same-origin route handlers, one shared chat domain,
-and account writes under the caller's authenticated permissions.
+and account writes through narrowly granted database functions under the caller's authenticated identity.
 
 ## Implementation Sequence
 

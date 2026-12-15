@@ -2,7 +2,10 @@
 
 Same-origin JSON routes and a streamed generation response serve the Chat AI browser shell.
 Request types, limits and errors are validated on both sides where relevant. Authenticated routes
-resolve the account from the verified session and query under its row-level policies. Check
+resolve the account from the verified session. Reads use its row-level policies. For mutations,
+invoke a narrowly granted database function that enforces caller ownership and checks the
+expected revision, active attempt, and document envelope where applicable. Browser roles
+cannot mutate the chat table directly. The app validates the full graph. Check
 the request origin on browser mutations and keep private responses out of shared caches.
 Responses contain safe app errors and never include provider secrets, raw provider errors or
 credentials. Enforce size and rate limits independently of any client state.
@@ -22,8 +25,10 @@ credentials. Enforce size and rate limits independently of any client state.
 | `POST /api/replies` | Either user mode, request ID and operation. See below. | Returns a stream with accepted, delta, and terminal events. |
 
 Auth success and sign-out responses update the same-origin session. The caller refreshes the
-current account UI after mutation without unmounting the guest snapshot during transfer. Failed
-sign-in leaves the snapshot intact. Provider confirmation and credential errors are presented
+current account UI after mutation without unmounting the guest snapshot during transfer. Settle
+or cancel in-flight guest requests before taking that snapshot, and discard late guest events.
+A failed sign-in leaves guest state intact. An import retry stays bound to the verified account.
+Provider confirmation and credential errors are presented
 as safe field or form messages.
 
 ## Generation requests
