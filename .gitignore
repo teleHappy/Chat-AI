@@ -104,6 +104,7 @@ dist
 
 # vuepress v2.x temp and cache directory
 .temp
+/supabase/.branches/
 .cache
 
 # Docusaurus cache and generated files
