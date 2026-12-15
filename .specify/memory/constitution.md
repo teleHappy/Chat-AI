@@ -1,50 +1,78 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+Version change: unversioned scaffold → 1.0.0 (initial adoption)
+Modified principles: none
+Added principles: Type Safety, Accessibility, Simple and Composable Architecture,
+Critical Behavior Tests, and Verifiable Acceptance Criteria
+Added sections: Architecture Review and Feature Completion
+Governance: established amendment, versioning, and compliance review rules
+Removed sections: none
+Follow-up TODOs: none
+-->
+
+# Chat AI Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Type Safety
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Application code MUST maintain type safety across components, business logic, and data
+boundaries. Untrusted data MUST be validated or narrowed before use as a known type. Code
+MUST resolve type errors without suppressing diagnostics or using unchecked assertions
+to bypass type checking.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Accessibility
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+All user interfaces MUST conform to WCAG 2.2 AA across supported interactions and states.
+UI changes MUST document how conformance was verified for the affected interfaces,
+using automated checks where applicable and manual checks for criteria that require them.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Simple and Composable Architecture
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+The application MUST use the simplest design that satisfies the feature's acceptance criteria.
+Components and modules MUST have clear responsibilities and interfaces so they can be
+composed and maintained independently. New abstractions and dependencies MUST address a
+documented need that direct implementation or existing project code cannot meet adequately.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Critical Behavior Tests
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Critical user behaviors MUST be covered by automated tests. Each feature MUST identify the
+critical user journeys it adds or changes, including failure and recovery behavior where
+relevant, and add or update automated tests to verify the expected outcomes.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Verifiable Acceptance Criteria
+
+Every feature specification MUST define explicit, verifiable acceptance criteria before
+implementation. Each criterion MUST state an observable outcome and how to verify it.
+Completion review MUST record evidence that each criterion is met.
+
+## Architecture Review
+
+Significant architectural decisions MUST be documented and approved by a human reviewer
+before implementation begins. This applies to changes to the core stack, shared system
+boundaries, persistence model, or public contracts. The decision record MUST include the
+proposal, its rationale, the alternatives considered, the expected impact, and the reviewer's
+approval.
+
+## Feature Completion
+
+Type checking, linting, automated tests, and builds MUST all pass for the revision being
+reviewed before a feature is marked complete. Completion review MUST record the results
+of all four checks.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution governs project specifications, plans, implementation, and completion
+reviews. Feature reviews MUST verify compliance with all applicable rules and resolve any
+violations before marking the feature complete.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Amendments MUST document the proposed changes, rationale, and impact on existing work.
+A project maintainer MUST approve each amendment before it takes effect. Each amendment MUST
+record its version and amendment date and include a migration plan if it changes existing
+obligations.
+
+Use semantic versioning for amendments. A major version removes or incompatibly redefines
+an existing rule. A minor version adds a principle or section or materially expands guidance
+while preserving compatibility. A patch version clarifies wording without changing obligations.
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
