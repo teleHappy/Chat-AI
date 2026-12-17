@@ -44,5 +44,26 @@ CHAT_RESPONSE_MODE=fixture npm run dev
 ```
 
 Open [localhost:3000](http://localhost:3000) to try guest chat with deterministic replies. This
-preview needs neither an OpenAI key nor Supabase. For saved chats, live OpenAI replies, or the
-full test suite, see the [validation quickstart](specs/001-chat-ai-app/quickstart.md).
+preview needs neither an OpenAI key nor Supabase. For saved chats and the full test suite, see
+the [validation quickstart](specs/001-chat-ai-app/quickstart.md).
+
+### Use live OpenAI replies
+
+Create a secret API key in your OpenAI project. The Next.js server uses this key to authenticate
+requests to the OpenAI Responses API. [OpenAI API key setup](https://help.openai.com/en/articles/4936850-where-do-i-find-my-openai-api-key)
+
+From the repository root, run `cp .env.example .env.local` if you’re creating the file for the
+first time. Otherwise, edit your existing `.env.local`. Set these three values.
+
+```dotenv
+CHAT_RESPONSE_MODE=openai
+OPENAI_API_KEY=your_openai_project_key
+OPENAI_MODEL=your_model_id
+```
+
+Replace the placeholders with your secret key and the ID of a text model that your project can
+use with the Responses API. Keep the key in the git-ignored `.env.local` file.
+
+Stop the fixture server if it’s running, then run `npm run dev` and send a prompt at
+[localhost:3000](http://localhost:3000). Start with the plain command so the inline fixture
+setting from the preview command doesn’t override `.env.local`.
