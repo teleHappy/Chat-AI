@@ -28,3 +28,26 @@ manual screen reader checks still require separate review.
 | SC-006 — Personal API key mode | Outside the approved baseline. The optional phase in the task list remains available for a separate decision. |
 
 The release validation tasks remain open for the work above and the [operational checks](validation-operations.md).
+
+## Sidebar deletion validation
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed with Node 24. |
+| `npm run lint` | Passed. |
+| `npm test` | Passed 15 Vitest and 72 Playwright cases. |
+| `npm run build` | Passed. |
+| `git diff --check` | Passed. |
+
+The [sidebar deletion scenarios](quickstart.md#acceptance-runs-and-expected-outcomes) passed in
+Playwright Chromium, Firefox, and WebKit at 375, 768, and 1440 px. Browser coverage included the
+visible delete controls, long-title reflow, keyboard activation, Escape and Cancel, focus after
+cancellation and success, status and error messages, reduced motion, and axe checks on the
+confirmation. It also covered draft preservation, guest import after deletion, failure and retry,
+and late reply, detail, and history-page responses. Manual screen reader checks remain open.
+
+Embedded Postgres verified ownership, request replay, and rejection of stale writes. Migration
+`0002_delete_chats.sql` was applied to the local Supabase stack. With two disposable verified
+accounts, the real app routes confirmed that cross-account and cross-origin deletion requests were
+rejected, the owner could delete and retry, and the deleted chat stayed unavailable in detail and
+history after signing out and signing back in.

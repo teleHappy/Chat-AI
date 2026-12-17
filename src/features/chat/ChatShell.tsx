@@ -5,12 +5,13 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { z } from 'zod';
 import { accountChatSchema, type Account, type ChatEdit } from './account-protocol';
 import { AccountViews, type AccountView } from './AccountViews';
+import { ChatDialog } from './ChatDialog';
 import { ChatStatus } from './ChatStatus';
 import { ChatToast } from './ChatToast';
 import { Composer } from './Composer';
 import { appendTurn, clearPending, emptyDocument, finishAttempt, PROMPT_LIMIT, startAttempt, titleFrom, type ChatDocument } from './document';
 import { GuestLeaveDialog } from './GuestLeaveDialog';
-import { contextThrough, prepareGuestImport, RequestRejected, selectedPath, sendReply, type Chat } from './guest-session';
+import { contextThrough, prepareGuestImport, RequestRejected, selectedPath, sendReply, type Chat, type ChatSummary } from './guest-session';
 import { NavigationDrawer } from './NavigationDrawer';
 import type { Context, ReplyRequest } from './reply-protocol';
 import { selectVersion, setVote } from './reply-versions';
@@ -39,6 +40,9 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
   const [drawer, setDrawer] = useState(false);
   const [accountView, setAccountView] = useState<AccountView | null>(null);
   const [leave, setLeave] = useState(false);
+  const [deletion, setDeletion] = useState<{ chat: ChatSummary; restoreFocus: () => void }>();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [toast, setToast] = useState('');
   const [status, setStatus] = useState('');
   const [formError, setFormError] = useState('');
@@ -51,7 +55,8 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
   const active = useRef(activeId);
   const request = useRef<Pending | null>(null);
   const load = useRef<AbortController | null>(null);
-  const editing = useRef(false);
+  const editing = useRef<string | null>(null);
+  const deletePending = useRef(false);
   const scroll = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const history = useChatHistory(account?.id);
@@ -80,19 +85,19 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
     request.current?.controller.abort();
     request.current = null;
     load.current?.abort();
-    editing.current = false;
+    editing.current = null;
     setLoading(false);
     setMutating(false);
     setStreamed(undefined);
     setStatus('');
   }
-  function selectView(id: string | null) {
+  function selectView(id: string | null, closeDrawer = true) {
     active.current = id;
     setActiveId(id);
     following.current = true;
     setJump(false);
     setFormError('');
-    setDrawer(false);
+    if (closeDrawer) setDrawer(false);
   }
 
   function newChat() {
@@ -122,6 +127,63 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
       }
     } finally {
       if (load.current === controller && !controller.signal.aborted) setLoading(false);
+    }
+  }
+
+  function requestDeletion(chat: ChatSummary, trigger: HTMLButtonElement) {
+    const sidebar = trigger.closest('.sidebar-content');
+    setStatus('');
+    setDeleteError('');
+    setDeletion({ chat, restoreFocus: () => {
+      const target = trigger.isConnected ? trigger
+        : sidebar?.querySelector<HTMLButtonElement>('.history-row .history-chip')
+          ?? sidebar?.querySelector<HTMLButtonElement>('.new-chat');
+      target?.focus();
+    } });
+  }
+
+  async function confirmDeletion() {
+    if (!deletion || deletePending.current) return;
+    const { id } = deletion.chat;
+    const epoch = lifecycle.current;
+    deletePending.current = true;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      if (account) {
+        await fetchJson(`/api/chats/${id}`, z.object({ deleted: z.literal(true) }), { method: 'DELETE' });
+        if (epoch !== lifecycle.current) return;
+        history.remove(id);
+      }
+      if (active.current === id) {
+        load.current?.abort();
+        setLoading(false);
+        selectView(null, false);
+      }
+      if (request.current?.chatId === id) {
+        request.current.controller.abort();
+        request.current = null;
+        setStreamed(undefined);
+      }
+      if (editing.current === id) {
+        editing.current = null;
+        setMutating(false);
+      }
+      const remaining = { ...model.current };
+      delete remaining[id];
+      publish(remaining);
+      setDrafts(value => {
+        const rest = { ...value };
+        delete rest[id];
+        return rest;
+      });
+      setDeletion(undefined);
+      setStatus('Chat deleted.');
+    } catch {
+      if (epoch === lifecycle.current) setDeleteError('Could not delete this chat. Please try again.');
+    } finally {
+      deletePending.current = false;
+      setDeleting(false);
     }
   }
 
@@ -232,17 +294,18 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
       return;
     }
     const epoch = lifecycle.current;
-    editing.current = true;
+    editing.current = current.id;
+    const isCurrent = () => epoch === lifecycle.current && editing.current === current.id;
     setMutating(true);
     try {
       const result = await fetchJson(`/api/chats/${current.id}`, z.object({ chat: accountChatSchema }), {
         method: 'PATCH', body: JSON.stringify({ ...operation, revision: current.revision }),
       });
-      if (epoch === lifecycle.current) { store(result.chat); history.upsert(result.chat); }
+      if (isCurrent()) { store(result.chat); history.upsert(result.chat); }
     } catch {
-      if (epoch === lifecycle.current) setToast('Could not update this reply. Reopen the chat and try again.');
+      if (isCurrent()) setToast('Could not update this reply. Reopen the chat and try again.');
     } finally {
-      if (epoch === lifecycle.current) { editing.current = false; setMutating(false); }
+      if (isCurrent()) { editing.current = null; setMutating(false); }
     }
   }
 
@@ -300,6 +363,7 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
     try {
       await fetchJson('/api/auth/signout', z.object({ signedOut: z.literal(true) }), { method: 'POST' });
       resetRequests();
+      setDeletion(undefined);
       publish({});
       setDrafts({});
       setAccount(null);
@@ -326,6 +390,7 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
     chats: account ? history.chats : Object.values(chats).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id)),
     activeId, fresh: !activeId, account: account?.email,
     onNew: newChat, onSelect: id => { void selectChat(id); },
+    onDelete: requestDeletion,
     onSignIn: () => openAccount('signin'), onSignUp: () => openAccount('signup'),
     onSettings: () => openAccount('settings'), onSignOut: () => { void signOut(); },
     onExit: () => unsaved ? setLeave(true) : clearGuest(),
@@ -383,8 +448,18 @@ export function ChatShell({ initialAccount }: { initialAccount: Account | null }
         </footer>
       </div>
     </main>
-    <ChatStatus message={status} />
-    {drawer && <NavigationDrawer {...sidebar} close={() => setDrawer(false)} />}
+    {!drawer && <ChatStatus message={status} />}
+    {drawer && <NavigationDrawer {...sidebar} status={status} close={() => setDrawer(false)} />}
+    {deletion && <ChatDialog title="Delete chat?" className="delete-chat-dialog" closeDisabled={deleting}
+      restoreFocus={deletion.restoreFocus} onClose={() => setDeletion(undefined)}>
+      <p><strong>{deletion.chat.title}</strong> will be permanently deleted.</p>
+      <div className="dialog-actions">
+        <button className="secondary-button" disabled={deleting} onClick={() => setDeletion(undefined)}>Cancel</button>
+        <button className="primary-button delete-confirm" aria-disabled={deleting}
+          onClick={() => void confirmDeletion()}>{deleting ? 'Deleting…' : 'Delete chat'}</button>
+      </div>
+      {deleteError && <ChatToast message={deleteError} close={() => setDeleteError('')} />}
+    </ChatDialog>}
     {leave && <GuestLeaveDialog close={() => setLeave(false)} leave={clearGuest} signIn={sidebar.onSignIn} signUp={sidebar.onSignUp} />}
     {accountView && <AccountViews key={accountView} kind={accountView} account={account} close={() => setAccountView(null)}
       signedIn={signedIn} signOut={() => void signOut()} switchTo={setAccountView} />}

@@ -27,13 +27,15 @@ export function useChatHistory(accountId: string | undefined) {
   const [epoch, setEpoch] = useState(0);
   const listRequest = useRef<AbortController | null>(null);
   const loadingMore = useRef<AbortController | null>(null);
+  const removed = useRef(new Set<string>());
   useEffect(() => {
     if (!accountId) return;
     const controller = new AbortController();
     listRequest.current = controller;
     void fetchJson('/api/chats', historyPageSchema, { signal: controller.signal }).then(page => {
       if (!controller.signal.aborted) {
-        setState({ owner: accountId, ...page });
+        const chats = page.chats.filter(chat => !removed.current.has(`${accountId}:${chat.id}`));
+        setState({ owner: accountId, ...page, chats });
         setError(undefined);
       }
     }).catch(() => {
@@ -43,7 +45,7 @@ export function useChatHistory(accountId: string | undefined) {
   }, [accountId, epoch]);
   const list = state?.owner === accountId ? state : undefined;
   function upsert(chat: Chat) {
-    if (!accountId) return;
+    if (!accountId || removed.current.has(`${accountId}:${chat.id}`)) return;
     setState(current => {
       const existing = current?.owner === accountId ? current.chats : [];
       const chats = [{ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }, ...existing.filter(row => row.id !== chat.id)]
@@ -51,23 +53,33 @@ export function useChatHistory(accountId: string | undefined) {
       return { owner: accountId, chats, cursor: current?.owner === accountId ? current.cursor : null };
     });
   }
+  function remove(id: string) {
+    if (!accountId) return;
+    removed.current.add(`${accountId}:${id}`);
+    setState(current => current?.owner === accountId
+      ? { ...current, chats: current.chats.filter(chat => chat.id !== id) }
+      : current);
+  }
   async function more() {
     if (!list?.cursor || !accountId || loadingMore.current) return;
     const controller = new AbortController();
     loadingMore.current = controller;
     try {
       const page = await fetchJson(`/api/chats?cursor=${encodeURIComponent(list.cursor)}`, historyPageSchema, { signal: controller.signal });
-      if (!controller.signal.aborted) setState(current => {
-        if (current?.owner !== accountId) return current;
-        const known = new Set(current.chats.map(chat => chat.id));
-        return { owner: accountId, chats: [...current.chats, ...page.chats.filter(chat => !known.has(chat.id))], cursor: page.cursor };
-      });
+      if (!controller.signal.aborted) {
+        const chats = page.chats.filter(chat => !removed.current.has(`${accountId}:${chat.id}`));
+        setState(current => {
+          if (current?.owner !== accountId) return current;
+          const known = new Set(current.chats.map(chat => chat.id));
+          return { owner: accountId, chats: [...current.chats, ...chats.filter(chat => !known.has(chat.id))], cursor: page.cursor };
+        });
+      }
     } catch {
       if (!controller.signal.aborted) setError({ owner: accountId, message: 'Could not load more chats.' });
     } finally {
       if (loadingMore.current === controller) loadingMore.current = null;
     }
   }
-  return { chats: list?.chats ?? [], cursor: list?.cursor, more, upsert,
+  return { chats: list?.chats ?? [], cursor: list?.cursor, more, upsert, remove,
     error: error?.owner === accountId ? error?.message : undefined, reload: () => setEpoch(value => value + 1) };
 }

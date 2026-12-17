@@ -73,6 +73,11 @@
 .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .dialog-heading h2 { margin: 0; font-size: 1.125rem; }
 .dialog-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.delete-chat-dialog p { overflow-wrap: anywhere; }
+.delete-chat-dialog .delete-confirm { background: var(--danger); }
+.delete-chat-dialog .delete-confirm:hover { background: #991b1b; }
+.delete-chat-dialog .delete-confirm[aria-disabled="true"] { opacity: .75; cursor: default; }
+.delete-chat-dialog .toast { position: static; margin-top: 12px; max-width: 100%; justify-content: space-between; }
 .account-form { display: grid; gap: 9px; }
 .account-form label { font-size: .875rem; font-weight: 600; }
 .toast { position: fixed; z-index: 2; bottom: 16px; right: 16px; max-width: min(400px, calc(100% - 32px)); display: flex; gap: 12px; align-items: center; background: #171717; color: white; border-radius: 8px; padding: 8px 11px; font-size: .875rem; }

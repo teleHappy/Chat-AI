@@ -51,16 +51,16 @@ test('sign-in transfers guest history once and displays the account navigation',
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Check your email and password and try again.');
   await page.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByRole('button', { name: 'Retry saving chats' }).click();
-  await expect(page.getByRole('button', { name: 'Save this chat' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save this chat', exact: true })).toBeVisible();
   await expect(page.getByText('visitor@example.com', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Save this chat' }).click();
+  await page.getByRole('button', { name: 'Save this chat', exact: true }).click();
   await expect(page.getByText('Fetching data, it may take a while')).toBeVisible();
   await expect(page.getByRole('main').getByText('Save this chat', { exact: true })).toBeVisible();
   await page.getByText(account.email, { exact: true }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Account settings' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Save this chat' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save this chat', exact: true })).toHaveCount(0);
   expect(imports).toBe(2);
 });
 
@@ -121,13 +121,13 @@ test('a late saved history response cannot replace a newer selection', async ({ 
   await page.getByLabel('Password', { exact: true }).fill('test-password-123');
   await page.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click();
   try {
-    await page.getByRole('button', { name: older.title }).click();
+    await page.getByRole('button', { name: older.title, exact: true }).click();
     await expect(page.getByText('Fetching data, it may take a while')).toBeVisible();
-    await page.getByRole('button', { name: newer.title }).click();
+    await page.getByRole('button', { name: newer.title, exact: true }).click();
     await expect(page.getByText('Next saved chat contents')).toBeVisible();
   } finally {
     releaseOlder();
   }
   await expect(page.getByText('Earlier saved chat contents')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: newer.title })).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('button', { name: newer.title, exact: true })).toHaveAttribute('aria-current', 'true');
 });

@@ -21,6 +21,7 @@ credentials. Enforce size and rate limits independently of any client state.
 | `GET /api/chats` | Signed in, optional opaque cursor | Owner's summaries ordered by modification time, with a stable cursor if more records remain. |
 | `GET /api/chats/{chatId}` | Signed in | Current validated graph and revision. |
 | `PATCH /api/chats/{chatId}` | Signed in, expected revision and one operation, either select a reply version on the active path or set its vote | Returns the updated graph and revision, or a conflict with an instruction to reload it. |
+| `DELETE /api/chats/{chatId}` | Signed in, owned chat UUID | Returns `{"deleted":true}` for a deleted chat, including a retry. Unknown and other-account IDs return 404. |
 | `POST /api/chats/import` | Signed in, bounded batch of guest chat IDs and validated transferable documents | Acknowledges each inserted or already-owned ID. A replay leaves existing rows intact. |
 | `POST /api/replies` | Either user mode, request ID and operation. See below. | Returns a stream with accepted, delta, and terminal events. |
 
@@ -30,6 +31,9 @@ or cancel in-flight guest requests before taking that snapshot, and discard late
 A failed sign-in leaves guest state intact. An import retry stays bound to the verified account.
 Provider confirmation and credential errors are presented
 as safe field or form messages.
+
+The deletion function removes the title and graph and reserves the owner-scoped chat ID against
+late writes and import replays. Deleted records are excluded from account history and detail reads.
 
 ## Generation requests
 

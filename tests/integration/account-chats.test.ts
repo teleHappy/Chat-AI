@@ -30,6 +30,7 @@ describe('Postgres ownership and conditional mutations', () => {
       grant usage on schema auth to authenticated, anon;
       insert into auth.users values ('${alice}'), ('${bob}');`);
     await db.exec(await readFile('supabase/migrations/0001_account_chats.sql', 'utf8'));
+    await db.exec(await readFile('supabase/migrations/0002_delete_chats.sql', 'utf8'));
   }, 20_000);
   afterAll(() => db.close());
   it('specifies the owner by verified identity and blocks raw writes and other-account access', async () => {
@@ -57,5 +58,26 @@ describe('Postgres ownership and conditional mutations', () => {
     const result = await db.query<{ import_chats: string[] }>('select public.import_chats($1)', [JSON.stringify([item])]);
     expect(result.rows[0].import_chats).toEqual([id]);
     expect((await db.query('select title, revision from public.chats')).rows[0]).toEqual({ title: 'Hello', revision: 2 });
+  });
+  it('deletes only owned chats and prevents generation and import from restoring them', async () => {
+    const remove = () => db.query('select public.delete_chat($1)', [id]);
+    await identity(bob);
+    await expect(remove()).rejects.toThrow(/not found/i);
+    await db.exec('set role anon');
+    await expect(remove()).rejects.toThrow(/permission denied/i);
+    await identity(alice);
+    await expect(db.query('delete from public.chats')).rejects.toThrow(/permission denied/i);
+    await write('claim', 2, doc, attempt);
+    await remove();
+    await remove();
+    await expect(write('finish', 3, doc, attempt)).rejects.toThrow(/conflict/i);
+    await expect(write('vote', 3)).rejects.toThrow(/not found/i);
+    await expect(write('claim', null, doc, attempt)).rejects.toThrow(/conflict/i);
+    await db.query('select public.import_chats($1)', [JSON.stringify([{ chat_id: id, title: 'Hello', document: doc }])]);
+    expect((await db.query('select * from public.chats')).rows).toEqual([]);
+    await db.exec('reset role');
+    expect((await db.query('select title, document, generation, deleted from public.chats')).rows).toEqual([
+      { title: 'Deleted chat', document: null, generation: null, deleted: true },
+    ]);
   });
 });

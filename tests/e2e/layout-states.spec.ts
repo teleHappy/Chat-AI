@@ -35,7 +35,7 @@ for (const width of [375, 768, 1440]) {
     await copy.click();
     await expect(page.getByRole('alert').filter({ hasText: 'Could not copy.' })).toBeVisible();
     if (width < 1024) await page.getByRole('button', { name: 'Open chat navigation' }).click();
-    const chip = page.getByRole('navigation', { name: 'Chat history' }).getByRole('button', { name: 'Python code example' });
+    const chip = page.getByRole('navigation', { name: 'Chat history' }).getByRole('button', { name: 'Python code example', exact: true });
     await expect(chip).toHaveAttribute('aria-current', 'true');
   });
 }

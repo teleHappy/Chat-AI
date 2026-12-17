@@ -39,6 +39,11 @@ export async function readRow(session: SignedIn, id: string) {
   return data ? rowSchema.parse(data) : null;
 }
 
+export async function deleteChat(session: SignedIn, id: string) {
+  const { error } = await session.client.rpc('delete_chat', { p_chat_id: id });
+  if (error) throw dbError(error);
+}
+
 export async function listHistory(session: SignedIn, encoded: string | null) {
   let query = session.client.from('chats').select('chat_id,title,updated_at')
     .eq('owner_id', session.account.id).order('updated_at', { ascending: false }).order('chat_id', { ascending: false }).limit(PAGE_SIZE + 1);

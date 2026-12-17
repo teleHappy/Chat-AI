@@ -33,7 +33,7 @@
 
 ## Notes
 
-- All 18 functional requirements map to acceptance scenarios across five user journeys.
+- All 21 functional requirements map to acceptance scenarios across six user journeys.
 - Account flows and WCAG 2.2 AA are baseline requirements. Personal OpenAI key management
   and performance optimization are optional.
 - Revalidated after inspecting the local Figma export. All 12 named design sections map
@@ -43,3 +43,6 @@
   guest reminder copy, narrow layouts, and gaps in the account and regeneration frames.
 - The state inventory is based on the local export. Comparison with the current live revision
   and visual verification of the implemented product remain separate checks.
+- Revalidated FR-019–FR-021 and SC-007 for sidebar deletion. User Story 6 covers confirmation,
+  cancellation, successful removal, persistence and ownership, failure and retry, and access
+  at all three reference widths. The spec records the enhancement's design gap.

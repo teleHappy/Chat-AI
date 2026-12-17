@@ -8,6 +8,7 @@
 
 **Input**: Project brief for a responsive AI chat experience with guest and signed-in use,
 response controls, formatted code, chat history, and optional OpenAI key management.
+The sidebar also lets users delete a past chat.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -147,6 +148,40 @@ critical flows in Chrome, Firefox, and Safari and verify accessibility across UI
    are perceivable, reduced-motion preferences are respected, and affected interfaces
    pass applicable WCAG 2.2 AA checks. (FR-018)
 
+### User Story 6 - Delete a past chat from the sidebar (Priority P2)
+
+As a guest or signed-in user, I want to delete a past chat from the sidebar so I can
+remove conversations I no longer need.
+
+**Independent Test** — Start with two named chats. Cancel deletion of one, then confirm
+it. Delete the remaining chat while it is open. Repeat with guest and account history.
+
+**Acceptance Scenarios**
+
+1. **Given** a named chat in the sidebar, **when** the user invokes its Delete chat action,
+   **then** a confirmation identifies the title and explains that deletion is permanent.
+   Cancelling or pressing Escape keeps the chat, sidebar order, and current conversation
+   intact and returns focus to the control that opened the confirmation. (FR-019, FR-018)
+2. **Given** the user confirms deletion of a chat other than the one they are viewing,
+   **when** deletion succeeds, **then** only the target disappears and the open chat and its
+   draft stay in place. If the target was open, the app shows the new-chat welcome screen.
+   In both cases, the app announces success and moves focus to a remaining chat action or
+   Start new chat when no history remains. (FR-020, FR-018)
+3. **Given** the user deletes a guest chat, **when** they later sign in, **then** the deleted
+   chat is absent from imported history. **Given** the user deletes a saved chat, **when**
+   they reload, sign back in, or try to reopen the chat from an earlier view, **then** the
+   conversation remains unavailable. If a second account attempts to delete the owner's
+   chat, the app rejects the attempt and the owner can still open it. (FR-020)
+4. **Given** a confirmed deletion is pending, **when** the user activates Delete again,
+   **then** only one deletion is submitted. If deletion fails, the dialog allows a retry
+   and a toast announces the failure. The chat and its selection remain available.
+   (FR-021, FR-017, FR-018)
+5. **Given** a long chat title at 375, 768, or 1440 px, **when** the user navigates with
+   keyboard, touch, or pointer as applicable, **then** the Delete chat action is reachable
+   without hover, has an accessible name that identifies the target, and is usable from
+   the drawer or persistent sidebar. The confirmation title and controls remain reachable
+   without horizontal scrolling. (FR-019, FR-016, FR-018)
+
 ### Figma State Acceptance Criteria
 
 Use the [Chat AI Figma design](https://www.figma.com/design/JoylRwCeD2LE2AitaV85RA/chat-ai-figma?node-id=2067-8158) and the matching local export as the design reference. The frame IDs below
@@ -194,6 +229,8 @@ Also verify the following states from the Style Guide (`11:15540`):
   Jump to bottom and progress remain usable with reduced motion.
 - Load failure ends the history loading state and shows a toast. A newer sidebar selection
   takes precedence over any late result from an earlier selection.
+- After confirmed deletion succeeds, a late history load or reply completion cannot
+  reopen or restore the deleted chat.
 - Failed sign-in leaves guest chats intact. Retrying an interrupted history sync does not
   create duplicates, and saved account history remains associated with its owner.
 - Unavailable key validation allows a retry and distinguishes a service failure from a
@@ -251,6 +288,19 @@ Also verify the following states from the Style Guide (`11:15540`):
   to WCAG 2.2 AA. Verification MUST include relevant keyboard and assistive technology checks,
   semantic controls, necessary accessible names and status announcements, appropriate image
   alternatives, and reduced-motion behavior.
+- **FR-019**: The sidebar MUST offer a Delete chat action for each named guest chat in the
+  current session and each saved chat owned by the signed-in user. The untitled “Ongoing
+  prompt” entry MUST omit the action. Deletion MUST require a dismissible confirmation
+  that identifies the chat and explains that the action is permanent.
+- **FR-020**: Confirmed deletion MUST remove the target chat, including its prompts,
+  reply versions, continuations, and votes, from the user's history and prevent it from
+  being reopened or imported after deletion. Deleting the open chat MUST show the new-chat
+  welcome screen. Deleting another chat MUST preserve the open conversation, its draft,
+  and the relative order of remaining history. The app MUST restrict deletion to chats
+  belonging to the signed-in account or the current guest session.
+- **FR-021**: Deletion MUST show a pending state and prevent duplicate submissions. A
+  failure MUST preserve the chat and current selection, announce the error through a toast,
+  and allow the user to retry.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -287,6 +337,10 @@ Also verify the following states from the Style Guide (`11:15540`):
 - **SC-006 (optional)**: If key-required mode ships, all key-modal and settings scenarios pass
   for missing, invalid, and valid keys, and disabling the requirement allows both user types
   to submit prompts without supplying a key.
+- **SC-007**: Every case in the sidebar deletion test matrix passes, including cancellation,
+  current and other chat deletion, failure and retry, account persistence and ownership,
+  and guest sign-in after deletion. The responsive deletion scenario passes at 375, 768,
+  and 1440 px in the supported browsers.
 
 ## Assumptions
 
@@ -305,12 +359,16 @@ Also verify the following states from the Style Guide (`11:15540`):
   browser's confirmation when available. Unsaved guest chats expire when the session ends.
 - Chat titles are inferred from first-prompt content. A conversation's modification date
   reflects a change to its content or selected continuation. Opening it does not reorder it.
+- Sidebar deletion applies to one named conversation at a time. The scope includes guest
+  session chats and saved account chats.
 - Performance optimization is a stretch goal. If selected, measure cold-open time to a usable
   prompt composer against the pre-optimization baseline using the same device and network
   profile. WCAG 2.2 AA conformance is required by the constitution.
 - Critical automated acceptance coverage MUST include sending and failure recovery, reply
   version restoration, clipboard fidelity, guest exit, and account history migration and
-  isolation. Feature completion follows the constitution's review and verification gates.
+  isolation. Sidebar deletion coverage MUST include confirmation and cancellation, deletion
+  of the open chat, failure recovery, account ownership, and guest sync after deletion.
+  Feature completion follows the constitution's review and verification gates.
 
 ### Design and Brief Reconciliation
 
@@ -322,3 +380,4 @@ Also verify the following states from the Style Guide (`11:15540`):
 | The frames show account entry points and the account menu. They do not supply dedicated sign-up, sign-in, or settings screens. | Keep FR-012 and FR-013 in the baseline. Use the shared styles for those flows and review their UI against the written criteria. |
 | The regenerated frame shows one version-navigation snapshot. | Verify feedback, variant switching in both directions, and restoration of each continuation with FR-005, FR-007, and FR-008. |
 | The brief describes vertical stacking on narrow screens generally. The mobile and tablet welcome frames retain a two-column grid inside the stacked chat shell. | Match the reference shell and card grid at the shown widths, keeping prompts and controls usable if narrower content needs further reflow. |
+| Sidebar deletion extends the original brief and the documented Figma states. | Use the shared sidebar and dialog styles. Verify the deletion flow against User Story 6 at the three reference widths. |
